@@ -5,6 +5,7 @@ from app.search import search_documents
 from app.vector_store import COLLECTION_NAME
 from app.security.context_guard import inspect_text
 from app.security.instruction_isolation import build_isolated_messages
+from app.security.output_guard import inspect_output
 
 from fastapi import FastAPI, Request, UploadFile, File, HTTPException
 from pydantic import BaseModel
@@ -108,9 +109,52 @@ def answer_question(
     )
 
 
+
+    # Extract the generated answer
     answer = response["message"]["content"]
 
+    # Inspect the generated response
+    try:
+
+        output_inspection = inspect_output(answer)
+
+    except ValueError:
+
+        print(
+            "Output Guard blocked an invalid model response."
+        )
+
+        answer = (
+            "OUTPUT_GUARD_BLOCKED: "
+            "The generated response was invalid or empty."
+        )
+
+        return answer, retrieved_sources
+
+    # Block suspicious generated responses
+    if output_inspection["is_suspicious"]:
+
+        detected_rules = ", ".join(
+            dict.fromkeys(
+                finding["rule"]
+                for finding in output_inspection["findings"]
+            )
+        )
+
+        print(
+            "Output Guard blocked generated response. "
+            f"Risk level: {output_inspection['risk_level']}. "
+            f"Findings: {detected_rules}"
+        )
+
+        answer = (
+            "OUTPUT_GUARD_BLOCKED: "
+            "The generated response failed security validation. "
+            f"Detected rules: {detected_rules}."
+        )
+
     return answer, retrieved_sources
+
 
 
 def main():
