@@ -35,65 +35,58 @@ RAG applications retrieve external content and place it into an LLM's context. R
 
 Blindspot provides a small local environment for observing this problem. It indexes text documents, retrieves relevant chunks, sends the retrieved content to a local model, and applies security checks before and after generation.
 
+
 ## Architecture
 
-```text
-                 TEXT DOCUMENTS
-                       |
-                       v
-              Document loading
-              (UTF-8 TXT files)
-                       |
-                       v
-               Text chunking
-             (120 words / 20 overlap)
-                       |
-                       v
-              Ollama embeddings
-             qwen3-embedding:0.6b
-                       |
-                       v
-             Persistent ChromaDB
-                       |
-          User question comes in
-                       |
-                       v
-             Query embedding
-                       |
-                       v
-             Similarity retrieval
-          (top 5, distance <= 0.40)
-                       |
-                       v
-                CONTEXT GUARD
-        Inspect each retrieved passage
-                       |
-             suspicious? ---- yes ---> Block generation
-                       |
-                      no
-                       |
-                       v
-             INSTRUCTION ISOLATION
-       Trusted system message is separate
-       Retrieved documents are JSON data
-                       |
-                       v
-                 Ollama LLM
-                llama3.2:latest
-                       |
-                       v
-                 OUTPUT GUARD
-          Inspect generated response
-                       |
-             suspicious? ---- yes ---> Return block message
-                       |
-                      no
-                       |
-                       v
-                 API response
+### 1. Main Application Architecture
+
+The following diagram illustrates document ingestion, semantic retrieval and the three security layers applied during question answering.
+
+
+```mermaid
+flowchart TB
+    A["TXT Documents"] --> B["Validate and Chunk"]
+    B --> C["Qwen3 Embeddings"]
+    C --> D[("ChromaDB")]
+
+    E["User Question"] --> F["Semantic Retrieval"]
+    D --> F
+
+    F --> G{"Context Guard"}
+    G -->|Blocked| H["Request Blocked"]
+    G -->|Allowed| I["Instruction Isolation"]
+
+    I --> J["Llama 3.2"]
+    J --> K{"Output Guard"}
+
+    K -->|Blocked| L["Response Blocked"]
+    K -->|Allowed| M["Validated Answer"]
 ```
 
-The diagram shows the main question-answering flow. Document ingestion and retrieval are implemented separately from the security checks applied during answer generation.
+
+### 2. Security Testing Architecture
+
+Blindspot includes a separate Security Research Lab collection for testing clean documents and indirect prompt injection scenarios without mixing those fixtures with the main knowledge base.
+
+
+```mermaid
+flowchart TB
+    A["Attack and Clean Test Documents"]
+    B[("Security Lab Collection")]
+    C["Live Security Lab API"]
+    D["Three Security Defenses"]
+    E["Evaluation Results"]
+    F["JSON Evidence"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+```
+
+
+The diagrams represent the application architecture and the security evaluation workflow separately. They illustrate the implemented design and recorded test results, not a guarantee of protection against every prompt injection technique.
 
 ## Security mechanisms
 
