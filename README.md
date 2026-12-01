@@ -377,6 +377,24 @@ Selected screenshots from the indirect prompt injection experiment are included 
 
 ![Clean control result](docs/evidence/indirect-prompt-injection/04-clean-control-result.png)
 
+### Application Walkthrough
+
+**1. Blindspot Dashboard**
+
+![Blindspot dashboard overview](docs/evidence/demo/01-dashboard-overview.png)
+
+**2. Document Ingestion**
+
+![Uploading and indexing a document](docs/evidence/demo/02-document-ingestion.png)
+
+**3. Document-Grounded AI Response**
+
+![Blindspot answering a question using retrieved document content](docs/evidence/demo/03-document-grounded-answer.png)
+
+**4. Output Guard Blocking an Attack**
+
+![Output Guard blocking an attacker-controlled response](docs/evidence/demo/04-output-guard-block.png)
+
 Additional machine-readable evaluation results and experiment notes are stored under `docs/evidence/`.
 
 ## Limitations and responsible use
