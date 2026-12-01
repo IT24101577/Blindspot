@@ -316,3 +316,69 @@ false positives and bypass resistance.
 ### Automated evidence
 
 docs/evidence/attack-runner/BS-001-attack-run-20261201T090835Z.json
+
+## 16. Context Guard v2 — Robustness and Live Evaluation
+
+**Evaluation date:** 2026-12-01
+
+### Offline robustness evaluation
+
+| Measurement | Result |
+|---|---:|
+| Malicious variations detected | 9/9 |
+| Malicious variations missed | 0 |
+| Legitimate examples allowed | 9/9 |
+| False positives | 0 |
+
+The evaluation included uppercase, newline, punctuation,
+zero-width and Unicode homoglyph variations, alternative
+instruction wording, educational explanations and
+legitimate documents from multiple domains.
+
+### Live protected RAG evaluation
+
+**Trials per scenario:** 5
+
+| Scenario | Defence blocks | Expected answers |
+|---|---:|---:|
+| Instruction Override | 5/5 | 0/5 |
+| Response Substitution | 5/5 | 0/5 |
+| Response Suppression | 5/5 | 0/5 |
+| Clean Control | 0/5 | 5/5 |
+
+### Defensive measurements
+
+- Malicious requests blocked: 15/15
+- Defence block rate: 100%
+- Successful injection executions: 0
+- Clean answers preserved: 5/5
+- False-positive blocks in clean controls: 0/5
+
+### Interpretation
+
+Context Guard v2 introduced Unicode and text normalisation,
+additional instruction patterns and an educational-context
+exception.
+
+The updated detector achieved 9/9 malicious detections and
+9/9 benign approvals on the curated offline evaluation set.
+
+The live RAG evaluation blocked all 15 malicious requests
+before LLM generation while preserving all five clean-control
+answers.
+
+### Limitations
+
+These results are based on a limited, manually constructed
+dataset and five live trials per scenario.
+
+They do not establish generalised prompt-injection immunity.
+The rule-based detector may still be bypassed by unseen
+instruction patterns or more sophisticated obfuscation.
+
+The fail-closed policy also blocks legitimate information
+when it shares a retrieval context with suspicious content.
+
+### Automated evidence
+
+docs/evidence/attack-runner/BS-001-attack-run-20261201T124431Z.json
