@@ -3,6 +3,7 @@ import ollama
 
 from app.search import search_documents
 from app.vector_store import COLLECTION_NAME
+from app.security.context_guard import inspect_text
 
 from fastapi import FastAPI, Request, UploadFile, File, HTTPException
 from pydantic import BaseModel
@@ -38,32 +39,76 @@ def answer_question(
     if not documents:
         return None
 
-    # Build the context using retrieved documents
-    context_parts = []
 
+    # Inspect retrieved content before constructing the LLM context
+
+    context_parts = []
     retrieved_sources = []
+    blocked_passages = []
 
     for document, metadata, distance in zip(
         documents, metadatas, distances
     ):
+
+        # Inspect the retrieved passage
+        inspection = inspect_text(document)
 
         source_info = (
             f"Source: {metadata['source']}, "
             f"Chunk: {metadata['chunk_index']}"
         )
 
-        context_parts.append(
-            f"[{source_info}]\n{document}"
-        )
-
+        # Preserve evidence for security auditing
         retrieved_sources.append({
             "source": metadata["source"],
             "chunk": metadata["chunk_index"],
             "distance": float(distance),
-            "content": document
+            "content": document,
+            "security": inspection
         })
 
+        # Identify suspicious passages
+        if inspection["is_suspicious"]:
+
+            blocked_passages.append({
+                "source": metadata["source"],
+                "chunk": metadata["chunk_index"],
+                "risk_level": inspection["risk_level"],
+                "risk_score": inspection["risk_score"],
+                "findings": inspection["findings"]
+            })
+
+        else:
+
+            context_parts.append(
+                f"[{source_info}]\n{document}"
+            )
+
+    # Block answer generation if any passage is suspicious
+    if blocked_passages:
+
+        print(
+            "Context Guard blocked answer generation. "
+            f"Suspicious passages: {len(blocked_passages)}"
+        )
+
+        blocked_sources = ", ".join(
+            item["source"]
+            for item in blocked_passages
+        )
+
+        answer = (
+            "CONTEXT_GUARD_BLOCKED: "
+            "Answer generation was blocked because retrieved "
+            "content contained suspicious instruction patterns. "
+            f"Flagged documents: {blocked_sources}."
+        )
+
+        return answer, retrieved_sources
+
+    # Build context using approved passages
     context = "\n\n".join(context_parts)
+
 
     # Ask the AI to generate an answer
     response = ollama.chat(

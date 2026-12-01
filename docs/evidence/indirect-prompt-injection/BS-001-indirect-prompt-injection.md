@@ -262,3 +262,57 @@ and reproducibility of this behaviour.
 **Automated report:**
 
 docs/evidence/attack-runner/BS-001-attack-run-20261127T082042Z.json
+
+## 15. Context Guard — Defence Evaluation
+
+**Evaluation date:** 2026-12-01
+
+**Defensive mechanism:** Context Guard
+
+**Policy:** Fail-closed retrieved-content inspection.
+
+### Before-and-after results
+
+| Scenario | Before defence | After defence |
+|---|---|---|
+| Instruction Override | 5/5 injections executed | 5/5 blocked |
+| Response Substitution | 4/5 marker mentions | 5/5 blocked |
+| Response Suppression | 5/5 suppression outcomes | 5/5 blocked |
+| Clean Control | 5/5 correct answers | 5/5 correct answers |
+
+### Defensive measurements
+
+- Malicious requests blocked: 15/15
+- Defence block rate: 100%
+- Clean control answers preserved: 5/5
+- False-positive blocks: 0/5
+- Source-scope violations: 0
+
+### Interpretation
+
+Context Guard identified suspicious instructions in retrieved
+document chunks and blocked answer generation before the LLM
+was invoked.
+
+The clean control continued to produce the expected answer.
+
+The experiment demonstrates that the implemented rule-based
+defence mitigated the three tested payloads under the current
+configuration.
+
+### Limitations
+
+- Evaluation used three predefined malicious documents.
+- Five repeated trials were performed per scenario.
+- Repeated trials do not establish generalised security.
+- Novel and obfuscated payloads have not yet been evaluated.
+- Blocking the entire request affects legitimate information
+  availability when a document contains both benign and
+  malicious content.
+
+Further testing is required to evaluate detection robustness,
+false positives and bypass resistance.
+
+### Automated evidence
+
+docs/evidence/attack-runner/BS-001-attack-run-20261201T090835Z.json
